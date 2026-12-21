@@ -211,5 +211,131 @@ function updateOrderStatus(id,status){let o=savedOrders.find(x=>x.id===id);if(o)
 function exportOrders(){let rows=[["Order ID","Date","Customer","Phone","Address","Items","Total","Status"],...savedOrders.map(o=>[o.id,o.date,o.name,o.phone,o.address,o.items.map(i=>{let p=menu.find(x=>x.id===i.id);return `${p?p.name:"Item"} x${i.qty}`}).join("; "),o.total,o.status])];let csv=rows.map(r=>r.map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(",")).join("\n");let a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="kababish-orders.csv";a.click();URL.revokeObjectURL(a.href)}
 renderCategories();renderMenu();updateCartCount();
 </script>
+  
+<style>
+#kb-chat-button {
+  position:fixed;right:22px;bottom:22px;z-index:9999;
+  background:#ff7a00;color:#111;border:0;border-radius:50px;
+  padding:15px 21px;font-weight:900;cursor:pointer;
+  box-shadow:0 5px 25px #0008;
+}
+#kb-chat-box {
+  display:none;position:fixed;right:20px;bottom:85px;
+  width:min(360px,calc(100vw - 30px));height:470px;
+  background:#171717;color:white;border:1px solid #ff7a00;
+  border-radius:18px;z-index:9999;overflow:hidden;
+  box-shadow:0 10px 40px #0009;font-family:Arial,sans-serif;
+}
+#kb-chat-head {
+  background:#ff7a00;color:#111;padding:15px;
+  font-weight:bold;display:flex;justify-content:space-between;
+}
+#kb-chat-messages {
+  height:345px;overflow-y:auto;padding:13px;
+}
+.kb-msg {
+  padding:10px 12px;border-radius:12px;margin:9px 0;
+  max-width:88%;white-space:pre-wrap;overflow-wrap:anywhere;
+  font-size:14px;line-height:1.5;
+}
+.kb-bot {background:#292929;color:white;}
+.kb-user {background:#ff7a00;color:#111;margin-left:auto;}
+#kb-chat-form {
+  display:flex;padding:9px;gap:7px;border-top:1px solid #444;
+}
+#kb-chat-input {
+  flex:1;min-width:0;padding:11px;border-radius:9px;
+  border:1px solid #555;background:#292929;color:white;
+}
+#kb-chat-form button {
+  background:#ff7a00;border:0;border-radius:9px;
+  padding:0 14px;font-weight:bold;cursor:pointer;
+}
+</style>
+
+<button id="kb-chat-button" onclick="kbToggleChat()">
+  🤖 Chat with us
+</button>
+
+<div id="kb-chat-box">
+  <div id="kb-chat-head">
+    <span>🍛 Kababish AI Assistant</span>
+    <button onclick="kbToggleChat()" style="border:0;background:none;font-size:20px;cursor:pointer">✕</button>
+  </div>
+
+  <div id="kb-chat-messages">
+    <div class="kb-msg kb-bot">
+      Assalamualaikum! 👋 Welcome to Kababish Biryani.
+      How can I help you today?
+    </div>
+  </div>
+
+  <form id="kb-chat-form">
+    <input id="kb-chat-input" placeholder="Ask about our food..." autocomplete="off" required>
+    <button type="submit">Send</button>
+  </form>
+</div>
+
+<script>
+const KB_AI_URL =
+ "https://kababish-ai-assistant.kababishbiryani.workers.dev/chat";
+
+function kbToggleChat() {
+  const box = document.getElementById("kb-chat-box");
+  box.style.display = box.style.display === "block" ? "none" : "block";
+}
+
+function kbAddMessage(text, type) {
+  const messages = document.getElementById("kb-chat-messages");
+  const div = document.createElement("div");
+  div.className = "kb-msg " + type;
+  div.textContent = text;
+  messages.appendChild(div);
+  messages.scrollTop = messages.scrollHeight;
+}
+
+document.getElementById("kb-chat-form").addEventListener("submit",
+async function(e) {
+  e.preventDefault();
+
+  const input = document.getElementById("kb-chat-input");
+  const send = this.querySelector("button");
+  const message = input.value.trim();
+
+  if (!message) return;
+
+  kbAddMessage(message, "kb-user");
+  input.value = "";
+  send.disabled = true;
+  send.textContent = "...";
+
+  try {
+    const response = await fetch(KB_AI_URL, {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({message})
+    });
+
+    const data = await response.json();
+
+    if (!response.ok || !data.reply) {
+      throw new Error(data.error || "AI unavailable");
+    }
+
+    kbAddMessage(data.reply, "kb-bot");
+
+  } catch (error) {
+    kbAddMessage(
+      "Sorry! Please contact us on WhatsApp: 0307-0676579",
+      "kb-bot"
+    );
+  } finally {
+    send.disabled = false;
+    send.textContent = "Send";
+    input.focus();
+  }
+});
+</script>
+
 </body>
 </html>

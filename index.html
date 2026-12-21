@@ -255,9 +255,12 @@ renderCategories();renderMenu();updateCartCount();
 }
 </style>
 
-<button id="kb-chat-button" onclick="kbToggleChat()">
-  🤖 Chat with us
+
+<button id="kb-chat-button" onclick="kbToggleChat()" aria-label="Chat with Kababish">
+  <img src="android-chrome-192x192.png" alt="Kababish Biryani">
+  <span>Chat with us</span>
 </button>
+
 
 <div id="kb-chat-box">
   <div id="kb-chat-head">
